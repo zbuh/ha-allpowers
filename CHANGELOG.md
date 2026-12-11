@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 (2026-12-11)
+
+- **Controls only on validated models.** The AC/DC/light/ECO switches and the work mode and ECO
+  shutdown selects are created only for models validated on hardware (for now the VOLIX P300,
+  firmware 1.0, without the light it does not have). Every other model is monitoring-only: no
+  control entities (ones left by older versions are removed) and writes are refused before
+  anything is sent. Requested in the HACS review (hacs/default#15388).
+- README: per-model table of what was validated and the observed effect of each control.
+
 ## 0.3.5 (2026-11-19)
 
 - **Input power** reads 0 W when the station is not charging. After a charge the VOLIX P300 (firmware 1.0)

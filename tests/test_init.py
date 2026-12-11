@@ -322,10 +322,11 @@ async def test_switch_commands_are_confirmed(hass: HomeAssistant, monkeypatch: p
     assert hass.states.get(ac).state == STATE_ON
     assert (WRITE_UUID, bytes.fromhex("a56500b10101000372")) in client.writes  # AC + DC kept on
 
-    # The P300 has no light switch; the command itself still uses the control bit 5.
-    await entry.runtime_data.async_set_outputs(light=True)
-    assert entry.runtime_data.status.light_on
-    assert client.writes[-1][1][7] == 0x23
+    # The P300 has no light: writing it is refused before anything is sent.
+    sent = len(client.writes)
+    with pytest.raises(HomeAssistantError, match="light not validated"):
+        await entry.runtime_data.async_set_outputs(light=True)
+    assert len(client.writes) == sent
 
     await hass.services.async_call(
         "select",
@@ -389,16 +390,29 @@ async def test_p300_has_no_light_switch(hass: HomeAssistant):
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_other_models_keep_the_light_switch(hass: HomeAssistant):
+async def test_unvalidated_models_are_monitoring_only(hass: HomeAssistant):
+    """HACS review (hacs/default#15388): no controls on models not validated on hardware."""
+    address = "AA:BB:CC:DD:EE:01"
+    registry = er.async_get(hass)
+    old = [
+        registry.async_get_or_create(platform, DOMAIN, f"{address}_{key}")
+        for platform, key in (("switch", "ac_output"), ("switch", "light"), ("select", "work_mode"))
+    ]
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="AP S300",
-        unique_id="AA:BB:CC:DD:EE:01",
-        data={CONF_ADDRESS: "AA:BB:CC:DD:EE:01", CONF_NAME: "AP S300 1234"},
+        unique_id=address,
+        data={CONF_ADDRESS: address, CONF_NAME: "AP S300 1234"},
     )
     entry.add_to_hass(hass)
     with patch.object(device_module.AllpowersDevice, "start"):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
-    assert er.async_get(hass).async_get_entity_id("switch", DOMAIN, "AA:BB:CC:DD:EE:01_light") is not None
+    assert all(registry.async_get(e.entity_id) is None for e in old)  # left by older versions
+    platforms = {e.domain for e in er.async_entries_for_config_entry(registry, entry.entry_id)}
+    assert platforms == {"sensor", "binary_sensor"}
+    with pytest.raises(HomeAssistantError, match="monitoring-only"):
+        await entry.runtime_data.async_set_outputs(ac=False)
+    with pytest.raises(HomeAssistantError, match="monitoring-only"):
+        await entry.runtime_data.async_set_settings(eco=True)
     assert await hass.config_entries.async_unload(entry.entry_id)

@@ -13,7 +13,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import AllpowersConfigEntry
-from .const import DOMAIN, has_light
+from .const import DOMAIN, has_light, validated_controls
 from .device import AllpowersDevice
 from .entity import AllpowersEntity
 
@@ -62,11 +62,12 @@ async def async_setup_entry(
     unique_id = entry.unique_id or entry.data["address"]
     registry = er.async_get(hass)
     entities = []
+    validated = validated_controls(device.name)
     for description in SWITCHES:
-        if description.supported(device):
+        if description.supported(device) and description.key in validated:
             entities.append(AllpowersSwitch(device, unique_id, description))
         elif entity_id := registry.async_get_entity_id("switch", DOMAIN, f"{unique_id}_{description.key}"):
-            registry.async_remove(entity_id)  # created by an older version for a model without it
+            registry.async_remove(entity_id)  # older version: model without it, or not validated
     async_add_entities(entities)
 
 

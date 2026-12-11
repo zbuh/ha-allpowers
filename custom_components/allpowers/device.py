@@ -33,6 +33,7 @@ from .const import (
     WAIT_ADVERTISEMENT_SECONDS,
     WATCHDOG_SECONDS,
     WRITE_UUID,
+    validated_controls,
 )
 from .protocol import (
     CMD_SETTINGS,
@@ -199,6 +200,9 @@ class AllpowersDevice:
         self, *, ac: bool | None = None, dc: bool | None = None, light: bool | None = None
     ) -> None:
         """Change outputs; returns once a status frame shows the new state."""
+        self._require_validated(
+            {"ac_output": ac, "dc_output": dc, "light": light},
+        )
         status = self._require(self.status)
         want = (
             status.ac_on if ac is None else ac,
@@ -218,6 +222,9 @@ class AllpowersDevice:
         self, *, eco: bool | None = None, work_mode: str | None = None, eco_shutdown_hours: int | None = None
     ) -> None:
         """Change settings (read-modify-write); returns once a settings frame confirms it."""
+        self._require_validated(
+            {"eco_mode": eco, "work_mode": work_mode, "eco_shutdown": eco_shutdown_hours},
+        )
         current = self._require(self.settings)
         frame = settings_command(current, eco=eco, work_mode=work_mode, eco_shutdown_hours=eco_shutdown_hours)
 
@@ -231,6 +238,15 @@ class AllpowersDevice:
             )
 
         await self._send_and_confirm(frame, confirmed)
+
+    def _require_validated(self, requested: dict[str, object]) -> None:
+        """Refuse writes not validated on this model (see const.VALIDATED_CONTROLS)."""
+        allowed = validated_controls(self.name)
+        refused = sorted(key for key, value in requested.items() if value is not None and key not in allowed)
+        if refused:
+            raise HomeAssistantError(
+                f"{self.name}: {', '.join(refused)} not validated on this model; it is monitoring-only"
+            )
 
     def _require[T](self, value: T | None) -> T:
         if not self.available or value is None:

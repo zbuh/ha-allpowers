@@ -16,10 +16,10 @@ the server is running on battery and for how long it can last.
 | Input power / Output power | W |
 | Time to full charge | minutes, while charging (unknown otherwise) |
 | Remaining time | as estimated by the station; median of the last 10 minutes, unknown while charging, shown in hours (stored in minutes) |
-| AC output / DC output / Light | switches (no light switch on models without one, e.g. VOLIX P300) |
-| ECO mode | switch (configuration) |
-| Work mode | select: mute / standard / fast (configuration) |
-| ECO shutdown after | select: 1 / 2 / 4 / 6 h (configuration) |
+| AC output / DC output | switches — validated models only |
+| ECO mode | switch (configuration) — validated models only |
+| Work mode | select: mute / standard / fast (configuration) — validated models only |
+| ECO shutdown after | select: 1 / 2 / 4 / 6 h (configuration) — validated models only |
 | Bluetooth connection | diagnostic: fresh data from the station |
 
 Firmware and hardware versions appear on the device page. *Download diagnostics* includes the
@@ -33,10 +33,31 @@ state (within 5 s), otherwise it raises an error instead of failing silently.
 
 ## Supported models
 
-| Model | Status |
+Sensors are created for every station that advertises `VOLIX…` or `AP S…`. **Controls are created only
+for models validated on real hardware**: a write frame meant for one model could switch outputs
+or change settings on a model with a different layout. On any other model the integration is
+monitoring-only and refuses writes.
+
+| Model | Firmware | Sensors | Controls |
+|---|---|---|---|
+| VOLIX P300 | 1.0 | ✅ | ✅ see below |
+| Other `VOLIX…` / `AP S…` models | – | expected to work (same status frames), untested | ❌ monitoring-only |
+
+Controls validated on the **VOLIX P300, firmware 1.0**: each one was changed from Home Assistant,
+the change took effect on the station, and the station's next status or settings frame reported
+the new value (which is what makes the action succeed).
+
+| Control | Validated |
 |---|---|
-| VOLIX P300 | tested (firmware 1.0) |
-| Other models advertising `VOLIX…` or `AP S…` | expected to work (same protocol), untested |
+| AC output on/off | ✅ |
+| DC output on/off | ✅ |
+| ECO mode on/off | ✅ |
+| Work mode (mute / standard / fast) | ✅ |
+| ECO shutdown (1 / 2 / 4 / 6 h) | ✅ |
+| Light | — not created: the P300 has no light |
+
+Own another model? Open an issue with the *diagnostics* (they include raw frames) and which
+controls you tested, and the model can be added to the validated list.
 
 ## Installation
 

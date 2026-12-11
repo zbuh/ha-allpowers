@@ -5,9 +5,11 @@ from __future__ import annotations
 from homeassistant.components.select import SelectEntity
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import AllpowersConfigEntry
+from .const import DOMAIN, validated_controls
 from .device import AllpowersDevice
 from .entity import AllpowersEntity
 from .protocol import ECO_SHUTDOWN_HOURS, WORK_MODES
@@ -20,7 +22,15 @@ async def async_setup_entry(
 ) -> None:
     device = entry.runtime_data
     unique_id = entry.unique_id or entry.data["address"]
-    async_add_entities([WorkModeSelect(device, unique_id), EcoShutdownSelect(device, unique_id)])
+    validated = validated_controls(device.name)
+    registry = er.async_get(hass)
+    entities = []
+    for key, cls in (("work_mode", WorkModeSelect), ("eco_shutdown", EcoShutdownSelect)):
+        if key in validated:
+            entities.append(cls(device, unique_id))
+        elif entity_id := registry.async_get_entity_id("select", DOMAIN, f"{unique_id}_{key}"):
+            registry.async_remove(entity_id)  # created by an older version: not validated on this model
+    async_add_entities(entities)
 
 
 class WorkModeSelect(AllpowersEntity, SelectEntity):

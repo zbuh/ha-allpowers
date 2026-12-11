@@ -28,6 +28,13 @@ WAIT_ADVERTISEMENT_SECONDS = 60
 # Models known to have no built-in light (the protocol does not say; the light bit just stays 0).
 NO_LIGHT_PREFIXES = ("VOLIX P300",)
 
+# Controls checked on real hardware, per model (prefix of the advertised name). Every other
+# model is monitoring-only: a write frame meant for one layout could switch outputs or set
+# flags on another. Add a model here only with the observed effect documented in the README.
+VALIDATED_CONTROLS: dict[str, frozenset[str]] = {
+    "VOLIX P300": frozenset({"ac_output", "dc_output", "eco_mode", "work_mode", "eco_shutdown"}),
+}
+
 
 def is_supported_name(name: str | None) -> bool:
     return bool(name) and name.startswith(LOCAL_NAME_PREFIXES)
@@ -35,3 +42,11 @@ def is_supported_name(name: str | None) -> bool:
 
 def has_light(name: str) -> bool:
     return not name.startswith(NO_LIGHT_PREFIXES)
+
+
+def validated_controls(name: str) -> frozenset[str]:
+    """Controls that may be written on this model (empty: monitoring only)."""
+    for prefix, keys in VALIDATED_CONTROLS.items():
+        if name.startswith(prefix):
+            return keys
+    return frozenset()
