@@ -61,9 +61,8 @@ controls you tested, and the model can be added to the validated list.
 
 ## Installation
 
-Install **ALLPOWERS (Bluetooth)** from the Marketplace/HACS (custom repository
-`https://github.com/zbuh/ha-allpowers`, category *Integration*), restart Home Assistant, and the
-station shows up as a discovered device. Otherwise use *Add integration → ALLPOWERS*.
+Search for **ALLPOWERS (Bluetooth)** in the Marketplace/HACS and install it, restart Home
+Assistant, and the station shows up as a discovered device. Otherwise use *Add integration → ALLPOWERS*.
 
 ## Options
 
