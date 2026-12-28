@@ -184,6 +184,34 @@ async def test_follows_station_by_name_when_address_changes(hass: HomeAssistant)
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+@pytest.mark.parametrize(
+    ("configured", "seen"),
+    [
+        ("C4:00:00:00:00:01", ["7A:00:00:00:00:01"]),  # the configured address is not one that changes
+        (P300_ADDRESS, ["C4:00:00:00:00:02"]),  # nor is the new one
+        (P300_ADDRESS, ["7A:00:00:00:00:01", "7A:00:00:00:00:02"]),  # two stations with the name
+    ],
+)
+async def test_does_not_follow_a_name_that_may_be_another_station(
+    hass: HomeAssistant, configured: str, seen: list[str]
+):
+    entry = MockConfigEntry(
+        domain=DOMAIN, unique_id=configured, data={CONF_ADDRESS: configured, CONF_NAME: P300_NAME}
+    )
+    entry.add_to_hass(hass)
+    with patch.object(device_module.AllpowersDevice, "start"):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    infos = [service_info(address=address) for address in seen]
+    with (
+        patch.object(device_module.bluetooth, "async_ble_device_from_address", return_value=None),
+        patch.object(device_module.bluetooth, "async_discovered_service_info", return_value=infos),
+    ):
+        assert entry.runtime_data._find_ble_device() is None
+    assert entry.data[CONF_ADDRESS] == configured
+    assert await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_updates_are_throttled(hass: HomeAssistant):
     """The station notifies about twice a second; entities change at most every 15 s (default)."""
     entry = _entry(hass)

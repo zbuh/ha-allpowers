@@ -12,11 +12,20 @@
       "bluetooth_confirm": {
         "title": "Bateria ALLPOWERS",
         "description": "Configurar {name} ({address})? Feche antes a app ALLPOWERS: a bateria só aceita uma ligação Bluetooth e, enquanto a Home Assistant estiver ligada, a app não consegue ligar-se."
+      },
+      "same_name": {
+        "title": "Bateria com um nome conhecido",
+        "description": "A {name} já está configurada em {old_address} e não está ligada. Uma bateria com o mesmo nome aparece agora em {address}. Se for a mesma bateria com um novo endereço Bluetooth, mova a entrada existente. Se for outra bateria (uma segunda, ou a de um vizinho), configure-a à parte ou feche este diálogo.",
+        "menu_options": {
+          "move_entry": "É a mesma bateria: usar o novo endereço",
+          "bluetooth_confirm": "É outra bateria: configurá-la"
+        }
       }
     },
     "abort": {
       "already_configured": "Esta bateria já está configurada",
-      "no_devices_found": "Nenhuma bateria ALLPOWERS encontrada. Ligue o Bluetooth dela, feche a app ALLPOWERS e tente de novo."
+      "no_devices_found": "Nenhuma bateria ALLPOWERS encontrada. Ligue o Bluetooth dela, feche a app ALLPOWERS e tente de novo.",
+      "address_updated": "O endereço Bluetooth da bateria foi atualizado"
     }
   },
   "entity": {

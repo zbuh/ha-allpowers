@@ -50,3 +50,16 @@ def validated_controls(name: str) -> frozenset[str]:
         if name.startswith(prefix):
             return keys
     return frozenset()
+
+
+def address_rotates(address: str) -> bool:
+    """True for a resolvable private BLE address (top two bits 01), the kind that changes.
+
+    The VOLIX P300 advertises one and comes back under a new one after a reboot. A station
+    with any other kind of address keeps it, so the same name at another address is then
+    more likely a second station (a neighbour's, for example) than the same one.
+    """
+    try:
+        return int(address.split(":")[0], 16) >> 6 == 0b01
+    except ValueError:
+        return False

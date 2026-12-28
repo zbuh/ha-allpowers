@@ -33,6 +33,7 @@ from .const import (
     WAIT_ADVERTISEMENT_SECONDS,
     WATCHDOG_SECONDS,
     WRITE_UUID,
+    address_rotates,
     validated_controls,
 )
 from .protocol import (
@@ -74,6 +75,7 @@ class AllpowersDevice:
         self.address = address
         self.name = name
         self._on_address_change = on_address_change
+        self._ambiguous_logged = False
         self.update_interval = update_interval
         self.status: Status | None = None
         # Remaining time as published: the median of the readings of the last
@@ -304,16 +306,33 @@ class AllpowersDevice:
     def _find_ble_device(self) -> BLEDevice | None:
         if ble := bluetooth.async_ble_device_from_address(self.hass, self.address, connectable=True):
             return ble
-        # Some stations advertise a random address that changes after a reboot:
-        # fall back to the advertised name.
-        for info in bluetooth.async_discovered_service_info(self.hass, connectable=True):
-            if info.name == self.name and info.address != self.address:
-                _LOGGER.info("%s: address changed %s -> %s", self.name, self.address, info.address)
-                self.address = info.address
-                if self._on_address_change is not None:
-                    self._on_address_change(info.address)
-                return info.device
-        return None
+        # Some stations advertise a random address that changes after a reboot: fall back to
+        # the advertised name - but only for an address of the kind that changes, and only
+        # when a single station carries the name. Otherwise the name could be another
+        # station (a neighbour's same model); the config flow then asks the user.
+        if not address_rotates(self.address):
+            return None
+        candidates = [
+            info
+            for info in bluetooth.async_discovered_service_info(self.hass, connectable=True)
+            if info.name == self.name and info.address != self.address and address_rotates(info.address)
+        ]
+        if len(candidates) != 1:
+            if candidates and not self._ambiguous_logged:
+                self._ambiguous_logged = True
+                _LOGGER.warning(
+                    "%s: %s stations advertise this name; not following an address change from %s",
+                    self.name,
+                    len(candidates),
+                    self.address,
+                )
+            return None
+        info = candidates[0]
+        _LOGGER.info("%s: address changed %s -> %s", self.name, self.address, info.address)
+        self.address = info.address
+        if self._on_address_change is not None:
+            self._on_address_change(info.address)
+        return info.device
 
     async def _run(self) -> None:
         delay = RETRY_MIN_SECONDS

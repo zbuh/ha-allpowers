@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.1 (2026-12-28)
+
+- **A station is no longer followed to a new Bluetooth address by its name alone.** The entry
+  follows by itself only when both the old and the new address are of the kind that changes
+  after a reboot (resolvable private, as on the VOLIX P300) and a single station advertises the
+  name. In every other case the discovery asks: same station (the entry moves to the new
+  address, entities keep their IDs) or another one (set up separately). Before, a neighbour's
+  station of the same model could take over the entry while yours was off. Suggested in the HACS
+  review (hacs/default#15388).
+
 ## 0.4.0 (2026-12-11)
 
 - **Controls only on validated models.** The AC/DC/light/ECO switches and the work mode and ECO

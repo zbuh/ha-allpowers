@@ -12,11 +12,20 @@
       "bluetooth_confirm": {
         "title": "ALLPOWERS power station",
         "description": "Set up {name} ({address})? Close the ALLPOWERS app first: the station accepts only one Bluetooth connection, and while Home Assistant is connected the app cannot connect."
+      },
+      "same_name": {
+        "title": "Station with a known name",
+        "description": "{name} is already set up at {old_address} and is not connected. A station with the same name now advertises at {address}. If it is the same station under a new Bluetooth address, move the existing entry. If it is another station (a second one, or a neighbour's), set it up separately or close this dialog.",
+        "menu_options": {
+          "move_entry": "It is the same station: use the new address",
+          "bluetooth_confirm": "It is another station: set it up"
+        }
       }
     },
     "abort": {
       "already_configured": "This station is already configured",
-      "no_devices_found": "No ALLPOWERS station found. Turn its Bluetooth on, close the ALLPOWERS app and try again."
+      "no_devices_found": "No ALLPOWERS station found. Turn its Bluetooth on, close the ALLPOWERS app and try again.",
+      "address_updated": "The station's Bluetooth address was updated"
     }
   },
   "entity": {
